@@ -9,6 +9,7 @@ dependencies = ["numpy", "pandas", "pyarrow", "scikit-learn", "redivis", "xgboos
 [project.optional-dependencies]
 dev = ["pytest"]
 merlin = ["merlin-vlm==0.0.7", "torch", "torchvision"]
+text = ["transformers", "torch"]
 
 [build-system]
 requires = ["hatchling"]

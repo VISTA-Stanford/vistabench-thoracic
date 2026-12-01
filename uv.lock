@@ -5426,6 +5426,12 @@ merlin = [
     { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
     { name = "torchvision" },
 ]
+text = [
+    { name = "torch", version = "2.14.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
+    { name = "transformers", version = "5.20.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "transformers", version = "5.24.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -5437,10 +5443,12 @@ requires-dist = [
     { name = "redivis" },
     { name = "scikit-learn" },
     { name = "torch", marker = "extra == 'merlin'" },
+    { name = "torch", marker = "extra == 'text'" },
     { name = "torchvision", marker = "extra == 'merlin'" },
+    { name = "transformers", marker = "extra == 'text'" },
     { name = "xgboost" },
 ]
-provides-extras = ["dev", "merlin"]
+provides-extras = ["dev", "merlin", "text"]
 
 [[package]]
 name = "wassima"

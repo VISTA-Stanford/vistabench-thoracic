@@ -42,7 +42,7 @@ The worked example is **12-month mortality from a CT, in INSPECT patients with l
 | 3 | Clinical baseline: XGBoost on EHR features (no GPU) | `scripts/download_cohort_ehr.py`, `vistabench_thoracic/evals/tabular_ehr.py` |
 | 4 | Download the task's CTs and embed them with the public [Merlin](https://huggingface.co/stanfordmimi/Merlin) weights | `scripts/download_inspect.py --cts`, `scripts/embed_ct_merlin.py` |
 | 5 | Linear probe on the CT embeddings, AUROC with a 95% bootstrap interval | `vistabench_thoracic/evals/linear_probe.py` |
-| 6 | Report text: embed each CT's radiology impression with Merlin's public text encoder (CPU) and probe it | `scripts/embed_reports_merlin.py`, `vistabench_thoracic/evals/linear_probe.py` |
+| 6 | Report text: embed each CT's radiology impression with Merlin's public text encoder and with GatorTron, and probe each | `scripts/embed_reports_merlin.py`, `scripts/embed_reports_hf.py`, `vistabench_thoracic/evals/linear_probe.py` |
 | 7 | Fusion: average the models' standardized scores on the same CTs, with paired bootstrap differences | `vistabench_thoracic/evals/fusion.py` |
 
 ```bash
@@ -56,7 +56,7 @@ uv run python -m vistabench_thoracic.tasks.inspect_mortality --cohort lung
 uv run python scripts/download_cohort_ehr.py --labels $L     # 3. clinical baseline
 uv run python -m vistabench_thoracic.evals.tabular_ehr --labels $L --save-preds data/preds/clinical.parquet
 uv run python scripts/download_inspect.py --cts --labels $L  # 4. ~1,600 CTs
-uv sync --extra merlin
+uv sync --extra dev --extra merlin --extra text            #    model packages (uv installs exactly the extras named)
 uv run python scripts/embed_ct_merlin.py --ct-dir data/inspect/ctpa --labels $L \
     --out embeddings/merlin_lung.parquet                     #    GPU: ~1 hour; add --max-cts 5 for a CPU check
 uv run python -m vistabench_thoracic.evals.linear_probe \
@@ -65,11 +65,16 @@ uv run python scripts/embed_reports_merlin.py --labels $L \
     --out embeddings/merlin_report_lung.parquet              # 6. CPU: ~20 minutes for ~1,600 reports
 uv run python -m vistabench_thoracic.evals.linear_probe \
     --embeddings embeddings/merlin_report_lung.parquet --labels $L --save-preds data/preds/report.parquet
-uv run python -m vistabench_thoracic.evals.fusion \
-    --preds clinical=data/preds/clinical.parquet report=data/preds/report.parquet ct=data/preds/ct.parquet  # 7.
+uv run python scripts/embed_reports_hf.py --labels $L \
+    --out embeddings/gatortron_report_lung.parquet           #    GatorTron-base: ~30-50 minutes on CPU, minutes on a GPU
+uv run python -m vistabench_thoracic.evals.linear_probe \
+    --embeddings embeddings/gatortron_report_lung.parquet --labels $L --save-preds data/preds/gatortron.parquet
+uv run python -m vistabench_thoracic.evals.fusion --preds clinical=data/preds/clinical.parquet \
+    report=data/preds/report.parquet gatortron=data/preds/gatortron.parquet ct=data/preds/ct.parquet  # 7.
 ```
 
-Steps 3, 6 and 7 need no GPU: fusing just `clinical` and `report` gives a complete CPU-only example.
+Steps 3, 6 and 7 need no GPU: fusing `clinical`, `report` and `gatortron` gives a complete CPU-only
+example. **[docs/results.md](docs/results.md) lists the results you should get.**
 
 Drop `--cohort lung` to use all of INSPECT (about 20,000 labelled CT studies), or use
 `--cohort thoracic` for any thoracic cancer.
