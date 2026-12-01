@@ -2,20 +2,30 @@
 
 **A longitudinal multimodal benchmark for AI in thoracic oncology. Full release coming soon.**
 
-VISTA-Bench Thoracic evaluates AI models the way they would be used in cancer care: on the
-same patients, at successive decision points, with every modality linked. It is built from
-the routine care of 9,350 patients with thoracic cancer at Stanford, and links each patient's
-CT scans, pathology slides, radiology and pathology reports, clinical notes, structured EHR,
-molecular results and cancer registry data.
+Precision oncology tailors treatment to each patient as their disease, treatment and health
+change. The evidence behind each decision changes over the course of care and is spread across
+radiology, pathology, molecular testing, structured EHR data and clinical notes. Yet most
+evaluations of AI models in oncology are cross-sectional: each patient is assessed on a single
+modality or at a single point in time, often on curated or simulated data rather than data from
+real-world care.
 
-- **Decision points.** Models are evaluated at treatment start and again at each staging,
-  restaging and surveillance CT, using only data available at that point.
-- **Tasks.** More than 200 diagnostic and prognostic tasks defined from the EHR and the
-  cancer registry, including mortality, progression and recurrence at 1 to 5 years.
-- **Models.** Domain-specific foundation models for each modality (structured EHR, CT,
-  pathology slides, text) alongside general-purpose LLMs and agentic systems.
-- **Release.** About 1,000 patients will be released with an evaluation harness under a
-  data use agreement. A paper describing the benchmark is in preparation.
+VISTA-Bench Thoracic evaluates models the way they would be used in care. It is built from the
+routine care of 9,350 patients with thoracic cancer at Stanford, with each patient's CT scans,
+pathology slides, radiology and pathology reports, clinical notes, structured EHR, molecular
+results and cancer registry data linked.
+
+- **Decision points.** Models are evaluated on the same patients at successive decision points,
+  from treatment start through each staging, restaging and surveillance CT, using only the data
+  available at that point; each patient's history up to then is provided for models that can use it.
+- **Tasks.** More than 200 diagnostic and prognostic tasks defined from the EHR and the cancer
+  registry, including mortality, progression and recurrence at 1 to 5 years.
+- **What it measures.** How models' discrimination and calibration change from one decision point
+  to the next, whether models agree on how each patient's predicted risk changes, and what a
+  patient's history and other modalities add.
+- **Models.** Domain-specific foundation models for structured EHR, CT and pathology slides,
+  alongside general-purpose LLMs and agentic systems.
+- **Release.** About 1,000 patients will be released with an evaluation harness under a data use
+  agreement. A paper describing the benchmark is in preparation.
 
 ## What is in this repository today
 
