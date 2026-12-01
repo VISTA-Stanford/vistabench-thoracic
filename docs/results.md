@@ -33,12 +33,3 @@ Equal-weight average of each model's standardized test score. Differences are pa
 
 Combining the clinical model with report text adds about 0.04 to 0.05 AUROC; the two report
 encoders carry largely the same information, so combining them adds little.
-
-## Run times
-
-| Step | Hardware | Time |
-| --- | --- | --- |
-| Clinical baseline (step 3) | CPU | under a minute |
-| Merlin report embeddings, ~1,600 reports | CPU | about 20 minutes |
-| GatorTron-base report embeddings, ~1,600 reports | CPU | about 30 to 50 minutes |
-| Merlin CT embeddings, ~1,600 CTs | 1 GPU | about an hour |
