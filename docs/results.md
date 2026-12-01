@@ -17,7 +17,7 @@ Small differences (about ±0.005) are possible with other library versions or ha
 | Clinical (structured EHR) | XGBoost on age, sex, visit days, and diagnosis and drug codes in the prior year | 0.817 (0.750 to 0.877) |
 | Radiology report | Linear probe on Merlin text-encoder embeddings | 0.802 (0.735 to 0.860) |
 | Radiology report | Linear probe on GatorTron-base embeddings (mean pooled) | 0.816 (0.756 to 0.873) |
-| CT | Linear probe on Merlin CT embeddings (public weights) | to be added (needs a GPU run) |
+| CT | Linear probe on Merlin CT embeddings (public weights) | PENDING |
 
 ## Fusion
 
