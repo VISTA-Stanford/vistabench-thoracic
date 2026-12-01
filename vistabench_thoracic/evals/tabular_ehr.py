@@ -96,6 +96,7 @@ def main() -> None:
            for t in ("person", "condition_occurrence", "drug_exposure", "visit_occurrence")}
     res, preds = run(labels, build_features(labels, ehr, a.min_patients), a.n_boot)
     if a.save_preds:
+        Path(a.save_preds).parent.mkdir(parents=True, exist_ok=True)
         preds.to_parquet(a.save_preds, index=False)
     print(json.dumps(res, indent=2))
 

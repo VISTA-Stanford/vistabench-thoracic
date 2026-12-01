@@ -27,11 +27,13 @@ The worked example is **12-month mortality from a CT, in INSPECT patients with l
 
 | Step | What | Where |
 | --- | --- | --- |
-| 1 | Get INSPECT access; download its labels, study mapping and splits | [docs/inspect_access.md](docs/inspect_access.md), `scripts/download_inspect.py` |
+| 1 | Get INSPECT access; download its labels, study mapping, splits and report impressions | [docs/inspect_access.md](docs/inspect_access.md), `scripts/download_inspect.py` |
 | 2 | Find lung cancer patients from their diagnosis codes and build the task | `scripts/download_cohort_diagnoses.py`, `vistabench_thoracic/tasks/inspect_mortality.py` |
 | 3 | Clinical baseline: XGBoost on EHR features (no GPU) | `scripts/download_cohort_ehr.py`, `vistabench_thoracic/evals/tabular_ehr.py` |
 | 4 | Download the task's CTs and embed them with the public [Merlin](https://huggingface.co/stanfordmimi/Merlin) weights | `scripts/download_inspect.py --cts`, `scripts/embed_ct_merlin.py` |
 | 5 | Linear probe on the CT embeddings, AUROC with a 95% bootstrap interval | `vistabench_thoracic/evals/linear_probe.py` |
+| 6 | Report text: embed each CT's radiology impression with Merlin's public text encoder (CPU) and probe it | `scripts/embed_reports_merlin.py`, `vistabench_thoracic/evals/linear_probe.py` |
+| 7 | Fusion: average the models' standardized scores on the same CTs, with paired bootstrap differences | `vistabench_thoracic/evals/fusion.py` |
 
 ```bash
 uv sync --extra dev
@@ -42,14 +44,22 @@ uv run python scripts/download_inspect.py --tables           # 1. a few MB
 uv run python scripts/download_cohort_diagnoses.py           # 2. lung cancer diagnoses only
 uv run python -m vistabench_thoracic.tasks.inspect_mortality --cohort lung
 uv run python scripts/download_cohort_ehr.py --labels $L     # 3. clinical baseline
-uv run python -m vistabench_thoracic.evals.tabular_ehr --labels $L
+uv run python -m vistabench_thoracic.evals.tabular_ehr --labels $L --save-preds data/preds/clinical.parquet
 uv run python scripts/download_inspect.py --cts --labels $L  # 4. ~1,600 CTs
 uv sync --extra merlin
 uv run python scripts/embed_ct_merlin.py --ct-dir data/inspect/ctpa --labels $L \
     --out embeddings/merlin_lung.parquet                     #    GPU: ~1 hour; add --max-cts 5 for a CPU check
 uv run python -m vistabench_thoracic.evals.linear_probe \
-    --embeddings embeddings/merlin_lung.parquet --labels $L  # 5.
+    --embeddings embeddings/merlin_lung.parquet --labels $L --save-preds data/preds/ct.parquet  # 5.
+uv run python scripts/embed_reports_merlin.py --labels $L \
+    --out embeddings/merlin_report_lung.parquet              # 6. CPU: ~20 minutes for ~1,600 reports
+uv run python -m vistabench_thoracic.evals.linear_probe \
+    --embeddings embeddings/merlin_report_lung.parquet --labels $L --save-preds data/preds/report.parquet
+uv run python -m vistabench_thoracic.evals.fusion \
+    --preds clinical=data/preds/clinical.parquet report=data/preds/report.parquet ct=data/preds/ct.parquet  # 7.
 ```
+
+Steps 3, 6 and 7 need no GPU: fusing just `clinical` and `report` gives a complete CPU-only example.
 
 Drop `--cohort lung` to use all of INSPECT (about 20,000 labelled CT studies), or use
 `--cohort thoracic` for any thoracic cancer.
@@ -65,7 +75,8 @@ or before the scan: standard SNOMED concepts and their descendants
 (head and neck) cancers. The thoracic set mirrors the VISTA-Bench Thoracic tumor sites. In
 INSPECT, the lung cohort has about 1,600 labelled CT studies from about 1,100 patients.
 
-**The clinical baseline** uses age, sex, visit days, and diagnosis and drug codes in the year
+**The report text** is the radiologist's impression written for each CT, available at the
+time of the scan. **The clinical baseline** uses age, sex, visit days, and diagnosis and drug codes in the year
 before each CT. INSPECT has no cancer registry, so unlike the VISTA-Bench clinical baseline it
 has no stage or histology.
 

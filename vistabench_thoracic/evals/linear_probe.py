@@ -39,7 +39,7 @@ def bootstrap_auroc(y: np.ndarray, p: np.ndarray, groups: np.ndarray, n: int = 1
     return float(np.percentile(stats, 2.5)), float(np.percentile(stats, 97.5))
 
 
-def run(emb: pd.DataFrame, lab: pd.DataFrame, n_boot: int = 1000) -> dict:
+def run(emb: pd.DataFrame, lab: pd.DataFrame, n_boot: int = 1000, return_preds: bool = False):
     cols = [c for c in emb.columns if c.startswith("e") and c[1:].isdigit()]
     if not cols:
         raise ValueError("embedding file has no e0, e1, ... columns")
@@ -57,9 +57,12 @@ def run(emb: pd.DataFrame, lab: pd.DataFrame, n_boot: int = 1000) -> dict:
     p = model.predict_proba(X["test"])[:, 1]
     y = parts["test"].label.to_numpy()
     lo, hi = bootstrap_auroc(y, p, parts["test"].person_id.to_numpy(), n=n_boot)
-    return {"task": str(df.task.iloc[0]) if "task" in df else None, "auroc": round(float(roc_auc_score(y, p)), 4),
-            "ci95": [round(lo, 4), round(hi, 4)], "C": best, "n_test": int(len(y)), "positives_test": int(y.sum()),
-            "n_train": int(len(parts["train"])), "matched_rows": int(len(df)), "label_rows": int(len(lab))}
+    res = {"task": str(df.task.iloc[0]) if "task" in df else None, "auroc": round(float(roc_auc_score(y, p)), 4),
+           "ci95": [round(lo, 4), round(hi, 4)], "C": best, "n_test": int(len(y)), "positives_test": int(y.sum()),
+           "n_train": int(len(parts["train"])), "matched_rows": int(len(df)), "label_rows": int(len(lab))}
+    if return_preds:
+        return res, parts["test"][["person_id", "image_id", "label"]].assign(pred=p)
+    return res
 
 
 def main() -> None:
@@ -67,8 +70,14 @@ def main() -> None:
     ap.add_argument("--embeddings", required=True)
     ap.add_argument("--labels", required=True)
     ap.add_argument("--n-boot", type=int, default=1000)
+    ap.add_argument("--save-preds", default=None, help="optional parquet of test predictions (for fusion)")
     a = ap.parse_args()
-    print(json.dumps(run(pd.read_parquet(a.embeddings), pd.read_parquet(a.labels), a.n_boot), indent=2))
+    res, preds = run(pd.read_parquet(a.embeddings), pd.read_parquet(a.labels), a.n_boot, return_preds=True)
+    if a.save_preds:
+        from pathlib import Path
+        Path(a.save_preds).parent.mkdir(parents=True, exist_ok=True)
+        preds.to_parquet(a.save_preds, index=False)
+    print(json.dumps(res, indent=2))
 
 
 if __name__ == "__main__":

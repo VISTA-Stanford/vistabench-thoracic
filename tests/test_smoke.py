@@ -77,3 +77,16 @@ def test_ehr_features_by_hand():
     assert f.visit_days == 2
     assert f["dx_100"] == 2
     assert "rx_200" not in f.index  # only outside the prior-year window
+
+
+def test_fusion_by_hand():
+    from vistabench_thoracic.evals.fusion import fuse
+    # labels [0, 0, 1, 1], scores [0.1, 0.4, 0.35, 0.8]. By hand: positive pairs vs negatives are
+    # (0.35>0.1 yes, 0.35>0.4 no, 0.8>0.1 yes, 0.8>0.4 yes) -> AUROC 3/4 = 0.75.
+    # b is a rescaled copy (10a + 3), so after standardizing the fusion equals a: also 0.75.
+    keys = pd.DataFrame({"person_id": range(4), "image_id": list("abcd"), "label": [0, 0, 1, 1]})
+    a = keys.assign(pred=[0.1, 0.4, 0.35, 0.8])
+    b = keys.assign(pred=[4.0, 7.0, 6.5, 11.0])
+    r = fuse({"a": a, "b": b}, n_boot=50)
+    assert r["n_test"] == 4
+    assert r["auroc"] == {"a": 0.75, "b": 0.75, "fused": 0.75}

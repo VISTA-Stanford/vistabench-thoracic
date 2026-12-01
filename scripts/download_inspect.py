@@ -3,12 +3,12 @@
 INSPECT's labels, study mapping and splits are small tables; the CTs are large (~23,000 scans).
 So this downloads the three tables, then only the CTs a task file needs.
 
-    # 1. the full-release labels, study mapping and splits (a few MB)
+    # 1. the full-release labels, study mapping, splits and report impressions (a few MB)
     python scripts/download_inspect.py --tables
     # 2. after building a task (e.g. --cohort lung), only that task's CTs
     python scripts/download_inspect.py --cts --labels data/labels/inspect_mortality_12mo_lung.parquet
 
-Writes data/inspect/{labels,study_mapping,splits}_20250611.tsv and data/inspect/ctpa/<image_id>.nii.gz.
+Writes data/inspect/{labels,study_mapping,splits,impressions}_20250611.tsv and data/inspect/ctpa/<image_id>.nii.gz.
 Needs INSPECT (AIMI) data access on Redivis (see docs/inspect_access.md) and a token in .env.
 EHR records come from scripts/download_cohort_diagnoses.py and scripts/download_cohort_ehr.py.
 """
@@ -25,7 +25,7 @@ OUT = ROOT / "data" / "inspect"
 ENDPOINT = "https://redivis.com/api/v1"
 ORG = "AIMI"
 DATASET = "inspect_a_multimodal_dataset_for_pulmonary_embolism_diagnosis_and_prognosis:2n96"
-TABLES = ["study_mapping_20250611.tsv", "labels_20250611.tsv", "splits_20250611.tsv"]
+TABLES = ["study_mapping_20250611.tsv", "labels_20250611.tsv", "splits_20250611.tsv", "impressions_20250611.tsv"]
 
 
 def _auth() -> None:
