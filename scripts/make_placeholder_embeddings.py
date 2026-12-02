@@ -4,7 +4,7 @@ Use it to check the evaluation runs end to end before real embeddings exist. Ran
 vectors should score an AUROC near 0.5; anything far from that means a leak or a bug.
 
     python scripts/make_placeholder_embeddings.py \
-        --labels data/labels/inspect_mortality_12mo.parquet --out embeddings/placeholder_inspect.parquet
+        --labels data/labels/lung_cohort.parquet --out embeddings/placeholder_inspect.parquet
 """
 import argparse
 

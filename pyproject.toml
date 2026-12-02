@@ -1,10 +1,10 @@
 [project]
 name = "vistabench-thoracic"
 version = "0.0.1"
-description = "VISTA-Bench Thoracic: placeholder evaluation tools (full release coming soon)"
+description = "VISTA-Bench Thoracic: evaluation tools, with a worked example on INSPECT (full benchmark release coming soon)"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["numpy", "pandas", "pyarrow", "scikit-learn", "redivis", "xgboost"]
+dependencies = ["numpy", "pandas", "pyarrow", "scikit-learn", "scikit-survival", "scipy", "redivis", "xgboost"]
 
 [project.optional-dependencies]
 dev = ["pytest"]

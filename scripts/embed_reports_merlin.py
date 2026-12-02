@@ -4,9 +4,9 @@ Merlin was trained to align CT scans with their reports; its text encoder (Clini
 plus Merlin's trained projection) is in the same public checkpoint as the CT encoder
 (Hugging Face stanfordmimi/Merlin, MIT license). Runs fine on CPU.
 
-    uv sync --extra merlin
+    uv sync --extra dev --extra merlin --extra text
     python scripts/embed_reports_merlin.py \
-        --labels data/labels/inspect_mortality_12mo_lung.parquet --out embeddings/merlin_report_lung.parquet
+        --labels data/labels/lung_cohort.parquet --out embeddings/merlin_report_cohort.parquet
 
 Reads data/inspect/impressions_20250611.tsv (from scripts/download_inspect.py --tables).
 Writes one 512-dimension embedding per CT study, in the embedding store format.
@@ -14,6 +14,7 @@ Writes one 512-dimension embedding per CT study, in the embedding store format.
 from __future__ import annotations
 
 import argparse
+import time
 from pathlib import Path
 
 import numpy as np
@@ -27,6 +28,7 @@ def main() -> None:
     ap.add_argument("--impressions", default="data/inspect/impressions_20250611.tsv")
     ap.add_argument("--batch-size", type=int, default=16)
     a = ap.parse_args()
+    t0 = time.time()
 
     import torch
     from merlin import Merlin
@@ -48,6 +50,8 @@ def main() -> None:
     emb = pd.concat([df[["person_id", "image_id"]], pd.DataFrame(vec, columns=[f"e{i}" for i in range(vec.shape[1])])], axis=1)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     emb.to_parquet(a.out, index=False)
+    from vistabench_thoracic.runinfo import write_meta
+    write_meta(a.out, model="stanfordmimi/Merlin (text encoder)", rows=len(emb), seconds=round(time.time() - t0, 1))
     print(f"Wrote {a.out}: {len(emb)} studies x {vec.shape[1]} dims")
 
 

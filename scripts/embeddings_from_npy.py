@@ -1,7 +1,7 @@
 """Turn a folder of per-scan .npy embeddings (<image_id>.npy) into an embedding store parquet.
 
     python scripts/embeddings_from_npy.py --npy-dir path/to/embeddings \
-        --labels data/labels/inspect_mortality_12mo.parquet --out embeddings/merlin_inspect.parquet
+        --labels data/labels/lung_cohort.parquet --out embeddings/merlin_inspect.parquet
 
 Only scans that appear in the task file are kept.
 """

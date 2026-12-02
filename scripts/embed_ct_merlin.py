@@ -2,11 +2,11 @@
 
 Merlin (Blankemeier et al., 2024) is a 3D CT foundation model. Its weights are public on
 Hugging Face (stanfordmimi/Merlin, MIT license) and are downloaded automatically the first
-time this runs. Install the extra dependencies first:  uv sync --extra merlin
+time this runs. Install the extra dependencies first:  uv sync --extra dev --extra merlin --extra text
 
     python scripts/embed_ct_merlin.py \
         --ct-dir data/inspect/ctpa \
-        --labels data/labels/inspect_mortality_12mo.parquet \
+        --labels data/labels/lung_cohort.parquet \
         --out embeddings/merlin_inspect.parquet
 
 Writes one 2,048-dimension embedding per CT, in the embedding store format
@@ -16,6 +16,7 @@ versus 1-2 minutes per CT on CPU. Use --max-cts 5 for a quick CPU check that eve
 from __future__ import annotations
 
 import argparse
+import time
 import os
 import tempfile
 from pathlib import Path
@@ -35,6 +36,7 @@ def main() -> None:
     ap.add_argument("--max-cts", type=int, default=None,
                     help="embed only the first N CTs (a quick CPU check; evaluation needs the full set)")
     a = ap.parse_args()
+    t0 = time.time()
 
     import torch
     from merlin import Merlin
@@ -69,6 +71,8 @@ def main() -> None:
     emb = pd.concat([keys, pd.DataFrame(vec, columns=[f"e{i}" for i in range(vec.shape[1])])], axis=1)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     emb.to_parquet(a.out, index=False)
+    from vistabench_thoracic.runinfo import write_meta
+    write_meta(a.out, model="stanfordmimi/Merlin (CT encoder)", rows=len(emb), seconds=round(time.time() - t0, 1))
     print(f"Wrote {a.out}: {len(emb)} CTs x {vec.shape[1]} dims")
 
 

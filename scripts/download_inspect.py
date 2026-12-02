@@ -6,7 +6,7 @@ So this downloads the three tables, then only the CTs a task file needs.
     # 1. the full-release labels, study mapping, splits and report impressions (a few MB)
     python scripts/download_inspect.py --tables
     # 2. after building a task (e.g. --cohort lung), only that task's CTs
-    python scripts/download_inspect.py --cts --labels data/labels/inspect_mortality_12mo_lung.parquet
+    python scripts/download_inspect.py --cts --labels data/labels/lung_cohort.parquet
 
 Writes data/inspect/{labels,study_mapping,splits,impressions}_20250611.tsv and data/inspect/ctpa/<image_id>.nii.gz.
 Needs INSPECT (AIMI) data access on Redivis (see docs/inspect_access.md) and a token in .env.

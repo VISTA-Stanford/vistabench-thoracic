@@ -9,7 +9,7 @@ XGBoost settings are chosen on val AUROC; the model is scored on test with a 95%
 interval over patients (same as the linear probe).
 
     python -m vistabench_thoracic.evals.tabular_ehr \
-        --labels data/labels/inspect_mortality_12mo_lung.parquet
+        --labels data/labels/tasks/mortality_12mo.parquet
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from pathlib import Path
 import pandas as pd
 from sklearn.metrics import roc_auc_score
 
-from vistabench_thoracic.evals.linear_probe import bootstrap_auroc
+from vistabench_thoracic.evals.metrics import bootstrap_auroc
 
 LOOKBACK_DAYS = 365
 GRID = {"max_depth": [2, 3, 4], "learning_rate": [0.03, 0.1], "n_estimators": [100, 300]}
@@ -31,7 +31,10 @@ def _col(df: pd.DataFrame, name: str) -> str:
     return next(c for c in df.columns if c.lower() == name.lower())
 
 
-def build_features(labels: pd.DataFrame, ehr: dict[str, pd.DataFrame], min_patients: int = 20) -> pd.DataFrame:
+def build_features(labels: pd.DataFrame, ehr: dict[str, pd.DataFrame], min_patients: int = 20,
+                   drop: dict[str, set] | None = None) -> pd.DataFrame:
+    """drop: concept IDs to leave out of the features, by table, so a label-defining code can never be an input."""
+    drop = drop or {}
     lm = labels[["person_id", "image_id", "landmark_time", "split"]].copy()
     lm["landmark_time"] = pd.to_datetime(lm["landmark_time"])
     person = ehr["person"]
@@ -55,6 +58,7 @@ def build_features(labels: pd.DataFrame, ehr: dict[str, pd.DataFrame], min_patie
             ("dx", "condition_occurrence", "condition_concept_id", "condition_start_date"),
             ("rx", "drug_exposure", "drug_concept_id", "drug_exposure_start_date")):
         e = prior_events(ehr[table], concept_name, date_name)
+        e = e[~e.concept_id.isin(set(drop.get(table, ())))]
         common = e[e.person_id.isin(train_pids)].groupby("concept_id").person_id.nunique()
         keep = set(common[common >= min_patients].index)
         e = e[e.concept_id.isin(keep)]
@@ -64,17 +68,23 @@ def build_features(labels: pd.DataFrame, ehr: dict[str, pd.DataFrame], min_patie
     return feats.fillna({c: 0 for c in feats.columns if c.startswith(("dx_", "rx_", "visit_days"))})
 
 
-def run(labels: pd.DataFrame, feats: pd.DataFrame, n_boot: int = 1000) -> tuple[dict, pd.DataFrame]:
+def fit_xgb(train: pd.DataFrame, val: pd.DataFrame, X_cols: list[str]):
+    """XGBoost on train with settings chosen on val AUROC. Returns (model, settings)."""
     from xgboost import XGBClassifier
+    def fit(params):
+        return XGBClassifier(**params, subsample=0.8, colsample_bytree=0.5, eval_metric="logloss",
+                             random_state=0, n_jobs=4).fit(train[X_cols], train.label)
+    combos = [dict(zip(GRID, v)) for v in itertools.product(*GRID.values())]
+    best = max(combos, key=lambda p: roc_auc_score(val.label, fit(p).predict_proba(val[X_cols])[:, 1]))
+    return fit(best), best
+
+
+def run(labels: pd.DataFrame, feats: pd.DataFrame, n_boot: int = 1000) -> tuple[dict, pd.DataFrame]:
     df = labels.merge(feats.drop(columns=["split", "landmark_time"]), on=["person_id", "image_id"])
     X_cols = [c for c in feats.columns if c not in ("person_id", "image_id", "split", "landmark_time")]
     part = {s: df[df.split == s] for s in ("train", "val", "test")}
-    def fit(params):
-        return XGBClassifier(**params, subsample=0.8, colsample_bytree=0.5, eval_metric="logloss",
-                             random_state=0, n_jobs=4).fit(part["train"][X_cols], part["train"].label)
-    combos = [dict(zip(GRID, v)) for v in itertools.product(*GRID.values())]
-    best = max(combos, key=lambda p: roc_auc_score(part["val"].label, fit(p).predict_proba(part["val"][X_cols])[:, 1]))
-    p = fit(best).predict_proba(part["test"][X_cols])[:, 1]
+    model, best = fit_xgb(part["train"], part["val"], X_cols)
+    p = model.predict_proba(part["test"][X_cols])[:, 1]
     y = part["test"].label.to_numpy()
     lo, hi = bootstrap_auroc(y, p, part["test"].person_id.to_numpy(), n=n_boot)
     res = {"task": str(df.task.iloc[0]), "model": "xgboost_ehr_counts", "auroc": round(float(roc_auc_score(y, p)), 4),

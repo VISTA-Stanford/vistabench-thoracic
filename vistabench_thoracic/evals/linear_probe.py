@@ -10,33 +10,21 @@ test: AUROC with a 95% bootstrap confidence interval over patients.
 
     python -m vistabench_thoracic.evals.linear_probe \
         --embeddings embeddings/placeholder_inspect.parquet \
-        --labels data/labels/inspect_mortality_12mo.parquet
+        --labels data/labels/tasks/mortality_12mo.parquet
 """
 from __future__ import annotations
 
 import argparse
 import json
 
-import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.preprocessing import StandardScaler
 
+from vistabench_thoracic.evals.metrics import bootstrap_auroc
+
 C_GRID = [1e-5, 1e-4, 0.001, 0.01, 0.1, 1.0, 10.0]
-
-
-def bootstrap_auroc(y: np.ndarray, p: np.ndarray, groups: np.ndarray, n: int = 1000, seed: int = 0):
-    """95% percentile interval, resampling patients (all of a patient's CTs move together)."""
-    rng = np.random.default_rng(seed)
-    uniq = np.unique(groups)
-    idx_by = {g: np.flatnonzero(groups == g) for g in uniq}
-    stats = []
-    for _ in range(n):
-        take = np.concatenate([idx_by[g] for g in rng.choice(uniq, size=len(uniq), replace=True)])
-        if len(np.unique(y[take])) == 2:
-            stats.append(roc_auc_score(y[take], p[take]))
-    return float(np.percentile(stats, 2.5)), float(np.percentile(stats, 97.5))
 
 
 def run(emb: pd.DataFrame, lab: pd.DataFrame, n_boot: int = 1000, return_preds: bool = False):

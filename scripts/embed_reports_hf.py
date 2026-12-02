@@ -4,11 +4,11 @@ GatorTron (Yang et al., 2022) is a clinical language model; GatorTron-base is pu
 Face (UFNLP/gatortron-base, Apache-2.0). As in VISTA-Bench, each report is embedded by mean
 pooling the last hidden layer over its tokens, with up to 512 tokens per report (longer text is
 truncated; INSPECT impressions are short). Runs on CPU (slow for GatorTron-base:
-roughly 30-50 minutes for ~1,600 reports; minutes on a GPU).
+roughly 40-60 minutes for ~1,800 reports; minutes on a GPU).
 
-    uv sync --extra text
+    uv sync --extra dev --extra merlin --extra text
     python scripts/embed_reports_hf.py \
-        --labels data/labels/inspect_mortality_12mo_lung.parquet --out embeddings/gatortron_report_lung.parquet
+        --labels data/labels/lung_cohort.parquet --out embeddings/gatortron_report_cohort.parquet
 
 Reads data/inspect/impressions_20250611.tsv (from scripts/download_inspect.py --tables).
 Writes one embedding per CT study (1,024 dimensions for GatorTron-base), in the embedding store format.
@@ -16,6 +16,7 @@ Writes one embedding per CT study (1,024 dimensions for GatorTron-base), in the 
 from __future__ import annotations
 
 import argparse
+import time
 import os
 from pathlib import Path
 
@@ -32,6 +33,7 @@ def main() -> None:
     ap.add_argument("--max-tokens", type=int, default=512)
     ap.add_argument("--batch-size", type=int, default=16)
     a = ap.parse_args()
+    t0 = time.time()
 
     import torch
     from transformers import AutoModel, AutoTokenizer
@@ -65,6 +67,8 @@ def main() -> None:
     emb = pd.concat([df[["person_id", "image_id"]], pd.DataFrame(vec, columns=[f"e{i}" for i in range(vec.shape[1])])], axis=1)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     emb.to_parquet(a.out, index=False)
+    from vistabench_thoracic.runinfo import write_meta
+    write_meta(a.out, model=a.model, rows=len(emb), seconds=round(time.time() - t0, 1))
     print(f"Wrote {a.out}: {len(emb)} studies x {vec.shape[1]} dims")
 
 
