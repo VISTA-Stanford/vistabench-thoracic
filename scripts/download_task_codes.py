@@ -1,7 +1,7 @@
 """Expand each task's code definition with INSPECT's own OMOP vocabulary on Redivis.
 
 Writes data/inspect/task_concepts.json: for each code-defined task, the qualifying concept IDs, and for
-tasks whose label could leak through the clinical features, the 'guard' concept IDs to drop from them.
+tasks whose label could leak through the clinical EHR variables, the 'guard' concept IDs to drop from them.
 
     uv run python scripts/download_task_codes.py
 

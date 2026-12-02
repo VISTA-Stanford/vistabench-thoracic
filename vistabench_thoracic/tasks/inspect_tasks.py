@@ -4,7 +4,7 @@ Cohort: every INSPECT CT study of a patient with a lung cancer diagnosis on or b
 (vistabench_thoracic/cohorts/cancer.py). Landmark = the scan date. INSPECT's official patient splits.
 
     mortality_1mo / _6mo / _12mo   INSPECT's published labels (TRUE/FALSE; censored excluded)
-    time_to_death                  INSPECT's time to death or last follow-up (minutes, converted to days)
+    mortality_time_to_event        INSPECT's time to death or last follow-up (minutes, converted to days)
     lung_pleural_metastasis        diagnostic: secondary malignancy of lung or pleura coded in the 90 days
                                    before the CT (sites a chest CT shows)
     egfr_inhibitor                 EGFR-mutant proxy: an EGFR inhibitor recorded at any time
@@ -38,7 +38,9 @@ MIN_PER_DAY = 1440
 SPLIT_NAMES = {"train": "train", "valid": "val", "val": "val", "test": "test"}
 BINARY = ["mortality_1mo", "mortality_6mo", "mortality_12mo", "lung_pleural_metastasis", "egfr_inhibitor",
           "lung_resection", "radiation_therapy"]
-SURVIVAL = ["time_to_death"]
+SURVIVAL = ["mortality_time_to_event"]
+# Diagnostic tasks: their share of positives is fixed by how the cohort was built, so calibration is not reported.
+DIAGNOSTIC = ["lung_pleural_metastasis", "egfr_inhibitor", "lung_resection"]
 TASKS = BINARY + SURVIVAL
 # Inputs left out per task. The EHR records the treatment that defines these labels (EGFR-inhibitor rash cream and
 # adverse-event codes; perioperative drugs and codes), so a clinical model would read the label's own traces rather
@@ -76,7 +78,7 @@ def coded_in_window(base: pd.DataFrame, events: pd.DataFrame, concept_col: str, 
 
 
 def label_guards(task_concepts: dict) -> dict[str, dict[str, set[int]]]:
-    """Per task: concept IDs, by table, to leave out of the clinical features. Each code-defined task's own
+    """Per task: concept IDs, by table, to leave out of the clinical EHR variables. Each code-defined task's own
     defining codes are always included, plus any extra guard codes (so a label can never be an input)."""
     guards = {}
     for k, v in task_concepts.items():
@@ -96,7 +98,7 @@ def build_tasks(base: pd.DataFrame, labels: pd.DataFrame, ehr: dict[str, pd.Data
         out[f"mortality_{months}mo"] = t
     cens = lab["is_censored_mortality"].astype(str).str.upper().isin(["TRUE", "1", "1.0"])
     tte = lab.assign(time_days=lab["tte_mortality"] / MIN_PER_DAY, event=(~cens).astype(int))
-    out["time_to_death"] = tte[tte.time_days > 0]
+    out["mortality_time_to_event"] = tte[tte.time_days > 0]
 
     def binary(name, lo, hi):
         c = task_concepts[name]

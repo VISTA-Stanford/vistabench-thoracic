@@ -1,4 +1,4 @@
-"""Tabular clinical baseline: XGBoost on simple EHR features at each CT.
+"""Tabular clinical baseline: XGBoost on simple EHR variables at each CT.
 
 Features, using only records dated before the CT (the landmark):
     age at the CT, sex, number of visit days in the prior year, and for each diagnosis and drug

@@ -1,13 +1,13 @@
 """Run every method on every input and task, and write docs/results.md and docs/results/all_results.csv.
 
 Tasks: the eight INSPECT lung-cancer tasks (vistabench_thoracic/tasks/inspect_tasks.py).
-Inputs: clinical EHR features (standardized vector; XGBoost baseline on the same features), Merlin report
-and GatorTron report embeddings, and Merlin CT embeddings when present. Missing embedding files are skipped.
+Inputs: clinical EHR variables (standardized vector; XGBoost baseline on the same variables), GatorTron
+report-impression embeddings, and Merlin CT embeddings when present. Missing embedding files are skipped.
 Methods
   yes/no tasks    XGBoost (clinical), linear probe, KNN (per input); late fusion (equal-weight probability
                   mean) of the clinical XGBoost and each input's probe, every combination of 2+ members;
                   cooperative learning over all vector inputs together
-  time to death   elastic-net Cox (per input); late fusion of Cox risks (each standardized with its own
+  mortality, time to event   elastic-net Cox (per input); late fusion of Cox risks (each standardized with its own
                   training-set mean and SD, then averaged), every combination of 2+ members
 Every fitted model reports fit time (including hyperparameter selection) and predict time; late fusion fits
 nothing, and its averaging step takes well under a millisecond, so both are reported as 0.
@@ -35,13 +35,11 @@ from vistabench_thoracic.evals.survival import fit_cox
 from vistabench_thoracic.evals.fusion import combinations
 from vistabench_thoracic.evals.tabular_ehr import build_features, fit_xgb
 from vistabench_thoracic.runinfo import hardware
-from vistabench_thoracic.tasks.inspect_tasks import BINARY, EXCLUDE_INPUTS, TASKS, label_guards
+from vistabench_thoracic.tasks.inspect_tasks import BINARY, DIAGNOSTIC, EXCLUDE_INPUTS, TASKS, label_guards
 
-EMBEDDINGS = {"report_merlin": "embeddings/merlin_report_cohort.parquet",
-              "report_gatortron": "embeddings/gatortron_report_cohort.parquet",
+EMBEDDINGS = {"report_gatortron": "embeddings/gatortron_report_cohort.parquet",
               "ct_merlin": "embeddings/merlin_ct_cohort.parquet"}
-LABELS = {"clinical": "Clinical (EHR features)", "report_merlin": "Report (Merlin text)",
-          "report_gatortron": "Report (GatorTron)", "ct_merlin": "CT (Merlin)"}
+LABELS = {"clinical": "Clinical (EHR variables)", "report_gatortron": "Report impression (GatorTron)", "ct_merlin": "CT (Merlin)"}
 N_BOOT = 1000
 
 
@@ -100,6 +98,8 @@ def run_xgb(clin: pd.DataFrame, fcols, lab):
 def binary_row(task, method, inputs, test_df, p, fit_s, pred_s, params=None):
     y, g = test_df.label.to_numpy(), test_df.person_id.to_numpy()
     m = binary_metrics(y, p)
+    if task in DIAGNOSTIC:  # calibration is reported for prognostic tasks only
+        m = {k: (v if k in ('auroc', 'auprc') else np.nan) for k, v in m.items()}
     auc = lambda y, p: roc_auc_score(y, p) if len(np.unique(y)) == 2 else (_ for _ in ()).throw(ValueError())
     ap = lambda y, p: average_precision_score(y, p) if len(np.unique(y)) == 2 else (_ for _ in ()).throw(ValueError())
     lo, hi = bootstrap_ci(auc, g, n=N_BOOT, y=y, p=p)

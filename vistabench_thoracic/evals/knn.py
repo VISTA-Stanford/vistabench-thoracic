@@ -2,7 +2,7 @@
 
 The predicted risk is the share of positive neighbours (or their distance-weighted share). Embeddings are
 L2-normalized and compared by euclidean distance, as in the VISTA-Bench evaluation; inputs that are not
-embeddings (the standardized clinical features) are not normalized. k and the weighting are chosen on
+embeddings (the standardized clinical EHR variables) are not normalized. k and the weighting are chosen on
 validation AUROC (first best on ties).
 
 Unlike the VISTA-Bench paper's KNN, which outputs hard yes/no labels for accuracy metrics, this version

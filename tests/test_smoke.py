@@ -105,7 +105,7 @@ def test_task_windows_by_hand():
     #   metastasis code (concept 10) 30 days before CT -> pos (patient 1); 200 days before -> neg (patient 2)
     #   radiation (concept 30) 100 days after CT -> pos (1); none but died at day 50 -> neg (2, died);
     #   none and censored at day 100 -> excluded (3, outcome unknown)
-    #   time_to_death: minutes / 1440 -> days
+    #   mortality_time_to_event: minutes / 1440 -> days
     base = pd.DataFrame({"person_id": [1, 2, 3], "image_id": list("abc"), "impression_id": [1, 2, 3],
                          "landmark_time": pd.to_datetime(["2020-06-01"] * 3), "split": ["train", "val", "test"]})
     mins = lambda d: d * 1440
@@ -123,8 +123,8 @@ def test_task_windows_by_hand():
     t = build_tasks(base, labels, ehr, tc)
     assert t["lung_pleural_metastasis"].set_index("person_id").label.to_dict() == {1: 1, 2: 0, 3: 0}
     assert t["radiation_therapy"].set_index("person_id").label.to_dict() == {1: 1, 2: 0}  # 3 excluded
-    assert t["time_to_death"].set_index("person_id").time_days.to_dict() == {1: 800.0, 2: 50.0, 3: 100.0}
-    assert t["time_to_death"].set_index("person_id").event.to_dict() == {1: 0, 2: 1, 3: 0}
+    assert t["mortality_time_to_event"].set_index("person_id").time_days.to_dict() == {1: 800.0, 2: 50.0, 3: 100.0}
+    assert t["mortality_time_to_event"].set_index("person_id").event.to_dict() == {1: 0, 2: 1, 3: 0}
     assert set(t["mortality_6mo"].person_id) == {1, 2}  # censored excluded
 
 
