@@ -8,7 +8,7 @@ matching diagnosis rows are downloaded (a few hundred thousand rows, not the ful
 Writes
     data/inspect/cohort_concepts.json                      qualifying concept IDs per cohort
     data/inspect/ehr/condition_occurrence_cancer.parquet   matching diagnosis rows
-Then: python -m vistabench_thoracic.tasks.inspect_mortality --cohort lung   (or thoracic)
+Then: python -m vistabench_thoracic.tasks.inspect_tasks cohort
 Needs INSPECT EHR data access on Redivis (see docs/inspect_access.md) and a token in .env.
 """
 import json

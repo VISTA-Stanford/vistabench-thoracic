@@ -1,6 +1,6 @@
-"""Download INSPECT EHR records (person, diagnoses, drugs, visits) for the patients in a task file.
+"""Download INSPECT EHR records (person, diagnoses, drugs, visits, procedures) for the patients in a task or cohort file.
 
-    uv run python scripts/download_cohort_ehr.py --labels data/labels/inspect_mortality_12mo_lung.parquet
+    uv run python scripts/download_cohort_ehr.py --labels data/labels/lung_cohort.parquet
 
 Writes data/inspect/ehr/<table>.parquet, filtered on Redivis to the task's patients.
 Needs INSPECT EHR data access on Redivis (see docs/inspect_access.md) and a token in .env.
@@ -13,7 +13,7 @@ import pandas as pd
 import redivis
 
 ROOT = Path(__file__).resolve().parent.parent
-TABLES = ["person", "condition_occurrence", "drug_exposure", "visit_occurrence"]
+TABLES = ["person", "condition_occurrence", "drug_exposure", "visit_occurrence", "procedure_occurrence"]
 
 
 def main() -> None:
