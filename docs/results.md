@@ -165,7 +165,7 @@ yes/no classifiers, and the yes/no mortality tasks above cover them at 1, 6 and 
 
 ## Notes
 
-- CT rows appear once the Merlin CT embeddings are computed (`scripts/embed_ct_merlin.py`, GPU).
+- CT (Merlin CT embeddings): PENDING.
 - KNN outputs probabilities (share of positive neighbours) so it can be scored like the other methods; the
   VISTA-Bench paper's KNN outputs hard labels. k is chosen from 5 to 100 on validation AUROC.
 - Label guards: the clinical features never include the codes that define a task's label. For metastasis this

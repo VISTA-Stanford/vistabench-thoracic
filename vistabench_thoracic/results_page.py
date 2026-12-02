@@ -90,7 +90,7 @@ def write(csv: str | Path, out: str | Path, task_dir: str | Path = "data/labels/
         L.append(f"| {INPUT_TEXT.get(k, k)} ({m['model']}) | {m['rows']:,} | {m['seconds']:,.0f} | "
                  f"{h.get('gpu') or (str(h['cpu_cores']) + '-core CPU')} |")
     L += ["", "## Notes", "",
-          "- CT rows appear once the Merlin CT embeddings are computed (`scripts/embed_ct_merlin.py`, GPU).",
+          "- CT (Merlin CT embeddings): PENDING.",
           "- KNN outputs probabilities (share of positive neighbours) so it can be scored like the other methods; the",
           "  VISTA-Bench paper's KNN outputs hard labels. k is chosen from 5 to 100 on validation AUROC.",
           "- Label guards: the clinical features never include the codes that define a task's label. For metastasis this",
