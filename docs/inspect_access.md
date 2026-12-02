@@ -25,14 +25,16 @@ Get a Redivis API token at [redivis.com/workspace/settings?tab=api](https://redi
 with data access, then:
 
 ```bash
-cp .env.example .env          # put your token in .env
-uv sync
+cp -n .env.example .env       # put your token in .env
+uv sync --extra dev
 uv run python scripts/download_inspect.py --tables
 ```
 
-This downloads INSPECT's labels, study mapping and splits to `data/inspect/`. CTs and EHR records
+This downloads INSPECT's labels, study mapping, splits and report impressions (about 18 MB) to `data/inspect/`. CTs and EHR records
 are downloaded later, only for the patients a task needs (see the README). Everything under
 `data/` is git-ignored, so no patient data can be committed.
 
 Access to the two datasets is granted separately, and some requirements (for example the
 affiliation and encryption attestations) expire and must be renewed on each dataset's page.
+`uv run python scripts/check_inspect_access.py` checks that your token can see both datasets (it downloads
+nothing and ends with "ACCESS OK").

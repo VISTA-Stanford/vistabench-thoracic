@@ -1,0 +1,29 @@
+{
+ "hardware": {
+  "cpu": "AMD EPYC 7B12",
+  "cpu_cores": 16,
+  "gpu": null
+ },
+ "embeddings": {
+  "report_merlin": {
+   "model": "stanfordmimi/Merlin (text encoder)",
+   "rows": 1789,
+   "seconds": 1572.7,
+   "hardware": {
+    "cpu": "AMD EPYC 7B12",
+    "cpu_cores": 16,
+    "gpu": null
+   }
+  },
+  "report_gatortron": {
+   "model": "UFNLP/gatortron-base",
+   "rows": 1789,
+   "seconds": 2644.7,
+   "hardware": {
+    "cpu": "AMD EPYC 7B12",
+    "cpu_cores": 16,
+    "gpu": null
+   }
+  }
+ }
+}
